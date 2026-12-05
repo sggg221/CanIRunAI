@@ -12,8 +12,13 @@ if (token.length < 32) throw new Error('COLLECTOR_TOKEN must be at least 32 char
 function isAuthenticated(req) {
   const provided = req.headers['x-collector-token'];
   if (typeof provided !== 'string') return false;
-  const a = Buffer.from(provided), b = Buffer.from(token);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const a = Buffer.from(provided);
+  const ledgerToken = process.env.LEDGER_COLLECTOR_TOKEN || '';
+  return [token, ledgerToken].some(t => {
+    if (t.length < 32) return false;
+    const b = Buffer.from(t);
+    return a.length === b.length && timingSafeEqual(a, b);
+  });
 }
 const allowedRoutes = new Set(['GET /api/rooms', 'POST /api/rooms/connect', 'GET /api/stats', 'GET /api/accounts']);
 const server = http.createServer((req, res) => {
